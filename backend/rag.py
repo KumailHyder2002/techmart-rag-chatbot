@@ -53,6 +53,13 @@ SMALL_TALK_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+REFERENCE_WORD_PATTERN = re.compile(
+    r"\b(this|that|these|those|it|they|them|he|she|his|her|their|one|ones|"
+    r"same|more|another|else|other|there)\b",
+    re.IGNORECASE,
+)
+SHORT_QUESTION_WORD_LIMIT = 3
+
 embeddings = GoogleGenerativeAIEmbeddings(
     model="models/gemini-embedding-001",
     google_api_key=GOOGLE_API_KEY,
@@ -90,9 +97,19 @@ def _format_history(history: list[dict]) -> str:
     return "\n".join(f"{turn['role']}: {turn['content']}" for turn in history)
 
 
+def needs_condensing(question: str, history: list[dict] | None) -> bool:
+    """Heuristic: only worth a rewrite call if the question leans on prior
+    context (short, or uses a pronoun/reference word)."""
+    if not history:
+        return False
+    if REFERENCE_WORD_PATTERN.search(question):
+        return True
+    return len(question.split()) <= SHORT_QUESTION_WORD_LIMIT
+
+
 async def condense_question(question: str, history: list[dict] | None) -> str:
     """Rewrites a follow-up question into a standalone one using chat history."""
-    if not history:
+    if not needs_condensing(question, history):
         return question
 
     recent_history = history[-6:]
