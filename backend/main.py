@@ -11,7 +11,8 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "https://YOUR-VERCEL-DOMAIN.vercel.app"],
+    allow_origins=["http://localhost:3000", "https://techmart-rag-chatbot.vercel.app"],
+    allow_origin_regex=r"https://techmart-rag-chatbot.*\.vercel\.app",
     allow_methods=["*"],
     allow_headers=["*"],
 )
